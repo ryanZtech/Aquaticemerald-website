@@ -4,77 +4,51 @@ import { useRef, useState } from "react";
 import { Lightbulb } from "lucide-react";
 import { motion } from "motion/react";
 
+type Phase = "off" | "turningOn" | "on" | "turningOff";
+
 /**
- * "Switch on the light" section. The tank starts dark; one click brings it to
- * life. If a clip exists at /tank-light.mp4 (filmed from the dark state to the
- * lit state) it plays on click; otherwise the photo itself lights up.
+ * A small framed tank in the middle of a matte black section.
+ * Clips (put them in /public):
+ *   /tank-on.mp4  - light off silhouette, then the light switching on (~4s)
+ *   /tank-off.mp4 - the light switching off (~4s)
+ * Until the clips exist, the photo lights up instead.
  */
 export default function LightSwitch({ photo }: { photo: string }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [lit, setLit] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
+  const onRef = useRef<HTMLVideoElement>(null);
+  const offRef = useRef<HTMLVideoElement>(null);
+  const [phase, setPhase] = useState<Phase>("off");
+  const [onReady, setOnReady] = useState(false);
+  const [offReady, setOffReady] = useState(false);
+
+  const busy = phase === "turningOn" || phase === "turningOff";
+  const lit = phase === "on" || phase === "turningOn";
 
   const toggle = () => {
-    const video = videoRef.current;
-    if (!lit) {
-      setLit(true);
-      if (videoReady && video) {
-        video.currentTime = 0;
-        void video.play().catch(() => {});
+    if (busy) return;
+    if (phase === "off") {
+      if (onReady && onRef.current) {
+        setPhase("turningOn");
+        onRef.current.currentTime = 0;
+        void onRef.current.play().catch(() => setPhase("on"));
+      } else {
+        setPhase("on");
       }
     } else {
-      setLit(false);
-      if (video) {
-        video.pause();
-        video.currentTime = 0;
+      if (offReady && offRef.current) {
+        setPhase("turningOff");
+        offRef.current.currentTime = 0;
+        void offRef.current.play().catch(() => setPhase("off"));
+      } else {
+        setPhase("off");
       }
     }
   };
 
   return (
-    <section className="relative overflow-hidden bg-black h-[78vh] min-h-[520px]">
-      {/* Photo version: dark until lit */}
-      <img
-        src={photo}
-        alt="Planted aquascape lit up"
-        loading="lazy"
-        className="absolute inset-0 w-full h-full object-cover"
-        style={{
-          filter: lit
-            ? "brightness(1) saturate(1.15)"
-            : "brightness(0.07) saturate(0.2)",
-          transition: "filter 2.4s ease",
-        }}
-      />
-
-      {/* Video version: the first frame is the dark tank */}
-      <video
-        ref={videoRef}
-        src="/tank-light.mp4"
-        muted
-        playsInline
-        preload="auto"
-        onLoadedData={() => setVideoReady(true)}
-        onError={() => setVideoReady(false)}
-        className="absolute inset-0 w-full h-full object-cover"
-        style={{ opacity: videoReady ? 1 : 0 }}
-      />
-
-      {/* Light bloom while it switches on */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(70% 60% at 50% 20%, rgba(52,211,153,0.22), transparent 70%)",
-          opacity: lit ? 1 : 0,
-          transition: "opacity 2.4s ease",
-        }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-black/60 pointer-events-none" />
-
-      <div className="relative z-10 h-full flex flex-col items-center justify-between text-center px-6 py-14 sm:py-16">
+    <section className="relative bg-[#0a0c0b] py-20 sm:py-28 px-4">
+      <div className="max-w-xl mx-auto text-center">
         <motion.p
-          className="ae-eyebrow"
+          className="ae-eyebrow mb-4"
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -82,41 +56,95 @@ export default function LightSwitch({ photo }: { photo: string }) {
         >
           Scaping a slice of nature
         </motion.p>
+        <motion.h2
+          className="font-serif text-3xl sm:text-5xl font-light leading-tight mb-10"
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8 }}
+        >
+          All works we create blossom with{" "}
+          <em className="text-primary font-medium">colour</em> and life.
+        </motion.h2>
+
+        {/* The tank: small, centred, matte black all around */}
+        <div className="relative mx-auto w-full max-w-md aspect-[4/3]">
+          <div
+            className="pointer-events-none absolute -inset-10 rounded-full"
+            style={{
+              background:
+                "radial-gradient(closest-side, rgba(4,135,95,0.28), transparent)",
+              opacity: lit ? 1 : 0,
+              transition: "opacity 1.8s ease",
+            }}
+          />
+          <div className="relative w-full h-full overflow-hidden rounded-2xl border border-border bg-black">
+            {/* Photo stand-in until the clips are uploaded */}
+            <img
+              src={photo}
+              alt="Planted aquascape"
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{
+                opacity: onReady ? 0 : 1,
+                filter: lit
+                  ? "brightness(1) saturate(1.15)"
+                  : "brightness(0.18) saturate(0.3)",
+                transition: "filter 2s ease",
+              }}
+            />
+            <video
+              ref={onRef}
+              src="/tank-on.mp4"
+              muted
+              playsInline
+              preload="auto"
+              onLoadedData={() => setOnReady(true)}
+              onError={() => setOnReady(false)}
+              onEnded={() => setPhase("on")}
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{ opacity: onReady && phase !== "turningOff" ? 1 : 0 }}
+            />
+            <video
+              ref={offRef}
+              src="/tank-off.mp4"
+              muted
+              playsInline
+              preload="auto"
+              onLoadedData={() => setOffReady(true)}
+              onError={() => setOffReady(false)}
+              onEnded={() => {
+                setPhase("off");
+                if (onRef.current) onRef.current.currentTime = 0;
+              }}
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{ opacity: phase === "turningOff" ? 1 : 0 }}
+            />
+          </div>
+        </div>
 
         <button
           type="button"
           onClick={toggle}
-          aria-pressed={lit}
+          disabled={busy}
+          aria-pressed={phase === "on" || phase === "turningOn"}
           aria-label={lit ? "Switch the tank light off" : "Switch the tank light on"}
-          className="group relative cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full"
+          className="group relative mt-10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-full disabled:cursor-wait"
         >
-          {!lit && (
+          {phase === "off" && (
             <span className="ae-pulse-ring absolute inset-0 rounded-full border border-primary" />
           )}
           <span
-            className={`ae-btn relative flex items-center gap-3 px-7 py-4 rounded-full border text-sm font-semibold tracking-wide backdrop-blur-sm ${
-              lit
-                ? "bg-black/40 border-white/25 text-white/80"
-                : "bg-primary/90 border-primary text-primary-foreground"
+            className={`ae-btn relative flex items-center gap-3 px-7 py-4 rounded-full border text-sm font-semibold tracking-wide ${
+              phase === "off"
+                ? "bg-primary border-primary text-primary-foreground"
+                : "bg-transparent border-white/25 text-white/80"
             }`}
           >
             <Lightbulb className="w-4 h-4" />
-            {lit ? "Switch off" : "Switch on the light"}
+            {phase === "on" ? "Switch off" : phase === "off" ? "Switch on the light" : "..."}
           </span>
         </button>
-
-        <div className="max-w-2xl">
-          <motion.h2
-            className="font-serif text-3xl sm:text-5xl text-white font-light leading-tight"
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            All works we create blossom with{" "}
-            <em className="text-primary font-medium">colour</em> and life.
-          </motion.h2>
-        </div>
       </div>
     </section>
   );

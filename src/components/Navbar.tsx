@@ -102,7 +102,7 @@ export default function Navbar() {
           <Link
             href="/"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/" ? "text-primary" : "text-muted-foreground"
+              pathname === "/" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Home
@@ -119,7 +119,7 @@ export default function Navbar() {
               href="/products"
               className={`flex items-center gap-1 text-sm font-medium transition-colors hover:text-primary ${
                 pathname.startsWith("/products")
-                  ? "text-primary"
+                  ? "text-primary border-b border-ember pb-0.5"
                   : "text-muted-foreground"
               }`}
             >
@@ -177,7 +177,7 @@ export default function Navbar() {
           <Link
             href="/info"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/info" ? "text-primary" : "text-muted-foreground"
+              pathname === "/info" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Info
@@ -186,7 +186,7 @@ export default function Navbar() {
           <Link
             href="/guides"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/guides" ? "text-primary" : "text-muted-foreground"
+              pathname === "/guides" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Guides
@@ -195,7 +195,7 @@ export default function Navbar() {
           <Link
             href="/services"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/services" ? "text-primary" : "text-muted-foreground"
+              pathname === "/services" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Services
@@ -204,7 +204,7 @@ export default function Navbar() {
           <Link
             href="/gallery"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/gallery" ? "text-primary" : "text-muted-foreground"
+              pathname === "/gallery" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Gallery
@@ -213,7 +213,7 @@ export default function Navbar() {
           <Link
             href="/faq"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/faq" ? "text-primary" : "text-muted-foreground"
+              pathname === "/faq" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             FAQ
@@ -222,7 +222,7 @@ export default function Navbar() {
           <Link
             href="/contact"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/contact" ? "text-primary" : "text-muted-foreground"
+              pathname === "/contact" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Contact

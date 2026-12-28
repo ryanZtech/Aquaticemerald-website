@@ -204,7 +204,7 @@ export default function ProductsClient({ products }: ProductsClientProps) {
                   <div className="mt-auto">
                     {p.variants.length > 0 ? (
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-primary font-semibold text-sm">
+                        <p className="text-ember font-semibold text-sm">
                           {p.variants.length > 1
                             ? `$${Math.min(...p.variants.map((v) => v.price)).toFixed(2)} – $${Math.max(...p.variants.map((v) => v.price)).toFixed(2)}`
                             : `$${p.variants[0].price.toFixed(2)}`}
