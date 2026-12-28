@@ -8,6 +8,7 @@ interface FooterProps {
 
 const EXPLORE_LINKS = [
   { href: "/", label: "Home" },
+  { href: "/services", label: "Services" },
   { href: "/products", label: "Products" },
   { href: "/guides", label: "Guides" },
   { href: "/info", label: "Info" },

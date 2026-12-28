@@ -193,6 +193,15 @@ export default function Navbar() {
           </Link>
 
           <Link
+            href="/services"
+            className={`text-sm font-medium transition-colors hover:text-primary ${
+              pathname === "/services" ? "text-primary" : "text-muted-foreground"
+            }`}
+          >
+            Services
+          </Link>
+
+          <Link
             href="/gallery"
             className={`text-sm font-medium transition-colors hover:text-primary ${
               pathname === "/gallery" ? "text-primary" : "text-muted-foreground"
@@ -343,6 +352,17 @@ export default function Navbar() {
               }`}
             >
               Guides
+            </Link>
+
+            <Link
+              href="/services"
+              className={`block text-sm font-medium py-2 px-3 rounded-lg hover:bg-accent ${
+                pathname === "/services"
+                  ? "text-primary bg-primary/5"
+                  : "text-foreground"
+              }`}
+            >
+              Services
             </Link>
 
             <Link

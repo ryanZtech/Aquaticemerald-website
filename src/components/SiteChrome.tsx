@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Footer from "@/components/Footer";
+import IntroLoader from "@/components/IntroLoader";
 
 export default function SiteChrome({
   whatsapp,
@@ -31,6 +32,7 @@ export default function SiteChrome({
 
   return (
     <div className="h-dvh pt-16">
+      <IntroLoader />
       {/* Starts below the navbar, so the scrollbar begins there too. */}
       <div ref={scrollRef} className="h-full overflow-y-auto">
         <div className="flex flex-col min-h-full">
