@@ -13,7 +13,7 @@ type Phase = "off" | "turningOn" | "on" | "turningOff";
  *   /tank-off.mp4 - the light switching off (~4s)
  * Until the clips exist, the photo lights up instead.
  */
-export default function LightSwitch({ photo }: { photo: string }) {
+export default function LightSwitch(_props: { photo?: string }) {
   const onRef = useRef<HTMLVideoElement>(null);
   const offRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<Phase>("off");
@@ -68,7 +68,7 @@ export default function LightSwitch({ photo }: { photo: string }) {
         </motion.h2>
 
         {/* The tank: small, centred, matte black all around */}
-        <div className="relative mx-auto w-full max-w-lg aspect-[1280/1096]">
+        <div className="relative mx-auto w-full max-w-lg aspect-[1280/1184]">
           <div
             className="pointer-events-none absolute -inset-10 rounded-full"
             style={{
@@ -78,13 +78,13 @@ export default function LightSwitch({ photo }: { photo: string }) {
               transition: "opacity 1.8s ease",
             }}
           />
-          <div className="relative w-full h-full overflow-hidden rounded-2xl border border-border bg-black">
+          <div className="relative w-full h-full">
             {/* Photo stand-in until the clips are uploaded */}
             <img
-              src={photo}
+              src="/tank-cutout.webp"
               alt="Planted aquascape"
               loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-contain"
               style={{
                 opacity: onReady ? 0 : 1,
                 filter: lit
@@ -102,8 +102,8 @@ export default function LightSwitch({ photo }: { photo: string }) {
               onLoadedData={() => setOnReady(true)}
               onError={() => setOnReady(false)}
               onEnded={() => setPhase("on")}
-              className="absolute inset-0 w-full h-full object-cover"
-              style={{ opacity: onReady && phase !== "turningOff" ? 1 : 0 }}
+              className="absolute inset-0 w-full h-full object-contain"
+              style={{ mixBlendMode: "lighten", opacity: onReady && phase !== "turningOff" ? 1 : 0 }}
             />
             <video
               ref={offRef}
@@ -117,8 +117,8 @@ export default function LightSwitch({ photo }: { photo: string }) {
                 setPhase("off");
                 if (onRef.current) onRef.current.currentTime = 0;
               }}
-              className="absolute inset-0 w-full h-full object-cover"
-              style={{ opacity: phase === "turningOff" ? 1 : 0 }}
+              className="absolute inset-0 w-full h-full object-contain"
+              style={{ mixBlendMode: "lighten", opacity: phase === "turningOff" ? 1 : 0 }}
             />
           </div>
         </div>
