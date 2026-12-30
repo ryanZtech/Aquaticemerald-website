@@ -13,7 +13,11 @@ import { motion } from "motion/react";
  * here. SPEED makes the whole thing faster (1 = about 5.3 seconds).
  */
 
+import { LOGO_POLYS } from "./logoLines";
+
 const PHOTO = "/tank-photo.jpg";
+const LOGO = "/logo.png";
+const LOGO_PX = 76; // about 2 cm on screen
 const SPEED = 1.15;
 const SRC_W = 900; // path data below is written in a 900 x 763 box
 const SRC_H = 763;
@@ -164,6 +168,53 @@ function buildStrands(): Strand[] {
   return strands;
 }
 
+function buildLogoStrands(): Strand[] {
+  const r = rng(11);
+  return LOGO_POLYS.map((poly) => {
+    const closed: Pt[] = [...poly, poly[0]];
+    return {
+      pts: lin(closed, 1.2),
+      start: r() * 1.1,
+      dur: 1.1,
+      width: 1,
+      alpha: 0.9,
+      phase: r() * 6.28,
+    };
+  });
+}
+
+function drawStrands(
+  ctx: CanvasRenderingContext2D,
+  strands: Strand[],
+  t: number,
+  sx: number,
+  sy: number,
+  amp: number,
+  lineScale: number,
+  fade: number,
+) {
+  for (const s of strands) {
+    const p = clamp01((t - s.start) / s.dur);
+    if (p <= 0) continue;
+    const e = easeInOut(p);
+    const n = Math.max(2, Math.floor(e * s.pts.length));
+    const a = amp * Math.pow(1 - e, 1.5);
+    ctx.beginPath();
+    for (let k = 0; k < n; k++) {
+      const [px, py] = s.pts[k];
+      const ox =
+        (Math.sin(k * 0.23 + s.phase + t * 9) + 0.6 * Math.sin(k * 0.09 - s.phase * 1.3 + t * 6.3)) * a;
+      const oy =
+        (Math.cos(k * 0.19 + s.phase * 0.7 + t * 8.1) + 0.6 * Math.cos(k * 0.07 + s.phase - t * 5.2)) * a;
+      if (k === 0) ctx.moveTo(px * sx + ox, py * sy + oy);
+      else ctx.lineTo(px * sx + ox, py * sy + oy);
+    }
+    ctx.strokeStyle = `rgba(255,255,255,${s.alpha * fade})`;
+    ctx.lineWidth = s.width * lineScale;
+    ctx.stroke();
+  }
+}
+
 const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -190,6 +241,7 @@ export default function IntroLoader() {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const lineRef = useRef<HTMLCanvasElement>(null);
   const colourRef = useRef<HTMLCanvasElement>(null);
+  const logoLineRef = useRef<HTMLCanvasElement>(null);
 
   // 1. Decide whether to play, and load the photo.
   useEffect(() => {
@@ -220,7 +272,8 @@ export default function IntroLoader() {
     const lineCanvas = lineRef.current;
     const colourCanvas = colourRef.current;
     const photo = imgRef.current;
-    if (!lineCanvas || !colourCanvas || !photo) return;
+    const logoCanvas = logoLineRef.current;
+    if (!lineCanvas || !colourCanvas || !photo || !logoCanvas) return;
 
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const { w: W, h: H } = size;
@@ -228,17 +281,21 @@ export default function IntroLoader() {
       c.width = Math.round(W * dpr);
       c.height = Math.round(H * dpr);
     }
+    logoCanvas.width = Math.round(LOGO_PX * dpr);
+    logoCanvas.height = Math.round(LOGO_PX * dpr);
     const lctx = lineCanvas.getContext("2d");
+    const gctx = logoCanvas.getContext("2d");
     const cctx = colourCanvas.getContext("2d");
     const mask = document.createElement("canvas");
     mask.width = Math.round(W * dpr);
     mask.height = Math.round(H * dpr);
     const mctx = mask.getContext("2d");
-    if (!lctx || !cctx || !mctx) return;
+    if (!lctx || !cctx || !mctx || !gctx) return;
 
     const sx = W / SRC_W;
     const sy = H / SRC_H;
     const strands = buildStrands();
+    const logoStrands = buildLogoStrands();
     const amp = 24 * (W / 360);
     const timers: ReturnType<typeof setTimeout>[] = [];
     let raf = 0;
@@ -283,28 +340,15 @@ export default function IntroLoader() {
       lctx.clearRect(0, 0, W, H);
       lctx.lineCap = "round";
       lctx.lineJoin = "round";
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gctx.clearRect(0, 0, LOGO_PX, LOGO_PX);
+      gctx.lineCap = "round";
+      gctx.lineJoin = "round";
       const fade = 1 - clamp01((t - 3.7) / 0.6);
       if (fade > 0) {
-        for (const s of strands) {
-          const p = clamp01((t - s.start) / s.dur);
-          if (p <= 0) continue;
-          const e = easeInOut(p);
-          const n = Math.max(2, Math.floor(e * s.pts.length));
-          const a = amp * Math.pow(1 - e, 1.5);
-          lctx.beginPath();
-          for (let k = 0; k < n; k++) {
-            const [px, py] = s.pts[k];
-            const ox =
-              (Math.sin(k * 0.23 + s.phase + t * 9) + 0.6 * Math.sin(k * 0.09 - s.phase * 1.3 + t * 6.3)) * a;
-            const oy =
-              (Math.cos(k * 0.19 + s.phase * 0.7 + t * 8.1) + 0.6 * Math.cos(k * 0.07 + s.phase - t * 5.2)) * a;
-            if (k === 0) lctx.moveTo(px * sx + ox, py * sy + oy);
-            else lctx.lineTo(px * sx + ox, py * sy + oy);
-          }
-          lctx.strokeStyle = `rgba(255,255,255,${s.alpha * fade})`;
-          lctx.lineWidth = s.width * (W / 360);
-          lctx.stroke();
-        }
+        drawStrands(lctx, strands, t, sx, sy, amp, W / 360, fade);
+        // The logo draws itself at the same moment, small, above the tank.
+        drawStrands(gctx, logoStrands, t, LOGO_PX / 100, LOGO_PX / 100, 4, 1, fade);
       }
 
       if (t < 5.4) raf = requestAnimationFrame(frame);
@@ -333,6 +377,18 @@ export default function IntroLoader() {
     >
       {phase === "play" && (
       <>
+      <div
+        className="relative"
+        style={{ width: LOGO_PX, height: LOGO_PX, marginBottom: 38 }}
+      >
+        <img
+          src={LOGO}
+          alt=""
+          className="absolute inset-0 w-full h-full"
+          style={{ opacity: showPhoto ? 1 : 0, transition: "opacity 0.7s ease" }}
+        />
+        <canvas ref={logoLineRef} className="absolute inset-0 w-full h-full" />
+      </div>
       <div className="relative" style={{ width: size.w, height: size.h }}>
         <canvas
           ref={colourRef}
