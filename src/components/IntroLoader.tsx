@@ -10,14 +10,21 @@ import { motion } from "motion/react";
  * real photo fades in, with soft edges that melt into the black.
  *
  * All the line work is drawn in code (no image tracing), so it can be tuned
- * here. SPEED makes the whole thing faster (1 = about 4.5 seconds).
+ * here. SPEED makes the whole thing faster (1 = about 5.3 seconds).
  */
 
 const PHOTO = "/tank-photo.jpg";
-const SPEED = 1;
+const SPEED = 1.15;
 const SRC_W = 900; // path data below is written in a 900 x 763 box
 const SRC_H = 763;
-const FEATHER = "radial-gradient(closest-side, #000 58%, transparent 100%)";
+// Keeps the full rectangle of the photo and only softens a thin band at the edges.
+const EDGE = "7%";
+const FEATHER_STYLE = {
+  maskImage: `linear-gradient(to right, transparent, #000 ${EDGE}, #000 calc(100% - ${EDGE}), transparent), linear-gradient(to bottom, transparent, #000 ${EDGE}, #000 calc(100% - ${EDGE}), transparent)`,
+  WebkitMaskImage: `linear-gradient(to right, transparent, #000 ${EDGE}, #000 calc(100% - ${EDGE}), transparent), linear-gradient(to bottom, transparent, #000 ${EDGE}, #000 calc(100% - ${EDGE}), transparent)`,
+  maskComposite: "intersect",
+  WebkitMaskComposite: "source-in",
+} as const;
 
 type Pt = [number, number];
 interface Strand {
@@ -174,7 +181,8 @@ const SEEDS = [
 ];
 
 export default function IntroLoader() {
-  const [active, setActive] = useState(false);
+  // wait = black cover only (server-rendered, so there is no flash of the page), play = animation, done = gone.
+  const [phase, setPhase] = useState<"wait" | "play" | "done">("wait");
   const [size, setSize] = useState({ w: 360, h: 305 });
   const [showPhoto, setShowPhoto] = useState(false);
   const [showText, setShowText] = useState(false);
@@ -186,7 +194,10 @@ export default function IntroLoader() {
   // 1. Decide whether to play, and load the photo.
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
+    if (reduced) {
+      setPhase("done");
+      return;
+    }
     let cancelled = false;
     const img = new Image();
     img.onload = () => {
@@ -194,9 +205,9 @@ export default function IntroLoader() {
       imgRef.current = img;
       const w = Math.min(360, Math.round(window.innerWidth * 0.8));
       setSize({ w, h: Math.round((w * SRC_H) / SRC_W) });
-      setActive(true);
+      setPhase("play");
     };
-    img.onerror = () => {};
+    img.onerror = () => setPhase("done");
     img.src = PHOTO;
     return () => {
       cancelled = true;
@@ -205,7 +216,7 @@ export default function IntroLoader() {
 
   // 2. Run the animation once the canvases exist.
   useEffect(() => {
-    if (!active) return;
+    if (phase !== "play") return;
     const lineCanvas = lineRef.current;
     const colourCanvas = colourRef.current;
     const photo = imgRef.current;
@@ -237,7 +248,7 @@ export default function IntroLoader() {
     timers.push(setTimeout(() => setShowText(true), (3.1 / SPEED) * 1000));
     timers.push(setTimeout(() => setShowPhoto(true), (3.4 / SPEED) * 1000));
     timers.push(setTimeout(() => setFadeOut(true), (4.6 / SPEED) * 1000));
-    timers.push(setTimeout(() => setActive(false), (5.3 / SPEED) * 1000));
+    timers.push(setTimeout(() => setPhase("done"), (5.3 / SPEED) * 1000));
 
     const frame = (now: number) => {
       if (finished) return;
@@ -305,11 +316,11 @@ export default function IntroLoader() {
       cancelAnimationFrame(raf);
       timers.forEach(clearTimeout);
     };
-  }, [active, size]);
+  }, [phase, size]);
 
-  if (!active) return null;
+  if (phase === "done") return null;
 
-  const feather = { maskImage: FEATHER, WebkitMaskImage: FEATHER } as const;
+  const feather = FEATHER_STYLE;
 
   return (
     <motion.div
@@ -320,6 +331,8 @@ export default function IntroLoader() {
       transition={{ duration: 0.6, ease: "easeInOut" }}
       style={{ pointerEvents: fadeOut ? "none" : "auto" }}
     >
+      {phase === "play" && (
+      <>
       <div className="relative" style={{ width: size.w, height: size.h }}>
         <canvas
           ref={colourRef}
@@ -350,6 +363,8 @@ export default function IntroLoader() {
         </p>
         <p className="ae-eyebrow mt-3">Scaping a slice of nature</p>
       </motion.div>
+      </>
+      )}
     </motion.div>
   );
 }
