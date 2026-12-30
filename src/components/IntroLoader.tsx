@@ -20,9 +20,9 @@ const LOGO = "/logo.png";
 const LOGO_PX = 76; // about 2 cm on screen
 const SPEED = 1.15;
 // Path data below was traced in a 900 x 763 box; the cut-out starts 31px in from the left.
-const OFF_X = 31;
+const OFF_X = 26;
 const SRC_W = 822;
-const SRC_H = 758;
+const SRC_H = 760;
 type Pt = [number, number];
 interface Strand {
   pts: Pt[];
@@ -253,7 +253,7 @@ const SEEDS = [
 export default function IntroLoader() {
   // wait = black cover only (server-rendered, so there is no flash of the page), play = animation, done = gone.
   const [phase, setPhase] = useState<"wait" | "play" | "done">("wait");
-  const [size, setSize] = useState({ w: 360, h: 332 });
+  const [size, setSize] = useState({ w: 360, h: 333 });
   const [showPhoto, setShowPhoto] = useState(false);
   const [showText, setShowText] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -326,8 +326,8 @@ export default function IntroLoader() {
     timers.push(setTimeout(() => setShowText(true), 3000));
     timers.push(setTimeout(() => setShowPhoto(true), 3260));
     timers.push(setTimeout(() => setEnding(true), 4300)); // tank fades, logo + name meet in the middle
-    timers.push(setTimeout(() => setFadeOut(true), 5150));
-    timers.push(setTimeout(() => setPhase("done"), 5750));
+    timers.push(setTimeout(() => setFadeOut(true), 5700));
+    timers.push(setTimeout(() => setPhase("done"), 6350));
 
     const frame = (now: number) => {
       if (finished) return;

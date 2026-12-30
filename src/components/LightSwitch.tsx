@@ -68,7 +68,7 @@ export default function LightSwitch(_props: { photo?: string }) {
         </motion.h2>
 
         {/* The tank: small, centred, matte black all around */}
-        <div className="relative mx-auto w-full max-w-lg aspect-[1280/1184]">
+        <div className="relative mx-auto w-full max-w-lg aspect-[1280/1188]">
           <div
             className="pointer-events-none absolute -inset-10 rounded-full"
             style={{
