@@ -46,7 +46,7 @@ export default function LightSwitch({ photo }: { photo: string }) {
 
   return (
     <section className="relative bg-[#0a0c0b] py-20 sm:py-28 px-4">
-      <div className="max-w-xl mx-auto text-center">
+      <div className="max-w-2xl mx-auto text-center">
         <motion.p
           className="ae-eyebrow mb-4"
           initial={{ opacity: 0, y: 10 }}
@@ -68,7 +68,7 @@ export default function LightSwitch({ photo }: { photo: string }) {
         </motion.h2>
 
         {/* The tank: small, centred, matte black all around */}
-        <div className="relative mx-auto w-full max-w-md aspect-[4/3]">
+        <div className="relative mx-auto w-full max-w-lg aspect-[1280/1096]">
           <div
             className="pointer-events-none absolute -inset-10 rounded-full"
             style={{

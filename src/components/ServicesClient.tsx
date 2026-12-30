@@ -103,14 +103,14 @@ export default function ServicesClient({ whatsapp }: { whatsapp?: string }) {
                 href={enquireHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ae-btn inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-full text-sm font-semibold tracking-wide"
+                className="ae-btn ae-cta inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-full text-sm font-semibold tracking-wide"
               >
                 Enquire on WhatsApp <ChevronRight className="w-4 h-4" />
               </a>
             ) : (
               <Link
                 href="/contact"
-                className="ae-btn inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-full text-sm font-semibold tracking-wide"
+                className="ae-btn ae-cta inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-full text-sm font-semibold tracking-wide"
               >
                 Get in touch <ChevronRight className="w-4 h-4" />
               </Link>

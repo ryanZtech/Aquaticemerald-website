@@ -4,193 +4,348 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 
 /**
- * First-visit intro: a line drawing of the tank is "sketched" onto black,
- * gets more detailed and then fills with colour until it becomes the real
- * photo. The line art is generated in the visitor's browser from the photo
- * itself (edge detection on a canvas), so no extra image files are needed.
+ * Intro on every visit. A small tank sits in the middle of a black screen.
+ * White lines squiggle around, settle onto the outline of the tank, then the
+ * wood and plants are drawn in. Colour fills in between the lines and the
+ * real photo fades in, with soft edges that melt into the black.
  *
- * Plays on every visit (every full page load), about 2.5 seconds. Skipped only
- * for visitors whose device asks for reduced motion. A CSS rule in theme.css
- * removes it after 9s if anything goes wrong.
+ * All the line work is drawn in code (no image tracing), so it can be tuned
+ * here. SPEED makes the whole thing faster (1 = about 4.5 seconds).
  */
 
-const PHOTO = "/hero-1600.webp";
+const PHOTO = "/tank-photo.jpg";
+const SPEED = 1;
+const SRC_W = 900; // path data below is written in a 900 x 763 box
+const SRC_H = 763;
+const FEATHER = "radial-gradient(closest-side, #000 58%, transparent 100%)";
 
-type Layer = { threshold: number; color: [number, number, number]; gain: number };
-
-// Bold outline first, then mid detail, then fine detail in emerald.
-const LAYERS: Layer[] = [
-  { threshold: 150, color: [235, 245, 238], gain: 2.2 },
-  { threshold: 70, color: [200, 235, 215], gain: 2.6 },
-  { threshold: 30, color: [52, 211, 153], gain: 3.2 },
-];
-
-function drawLineLayers(img: HTMLImageElement, canvases: HTMLCanvasElement[]) {
-  const w = 900;
-  const h = Math.max(1, Math.round((w * img.naturalHeight) / img.naturalWidth));
-
-  const work = document.createElement("canvas");
-  work.width = w;
-  work.height = h;
-  const wctx = work.getContext("2d", { willReadFrequently: true });
-  if (!wctx) return;
-  wctx.drawImage(img, 0, 0, w, h);
-  const src = wctx.getImageData(0, 0, w, h).data;
-
-  // Greyscale, then a light 3x3 blur so grain and tiny specks don't become lines.
-  const grey = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) {
-    grey[i] = src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114;
-  }
-  const blur = new Float32Array(w * h);
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      let sum = 0;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) sum += grey[(y + dy) * w + (x + dx)];
-      }
-      blur[y * w + x] = sum / 9;
-    }
-  }
-
-  // Sobel edge strength.
-  const mag = new Float32Array(w * h);
-  for (let y = 1; y < h - 1; y++) {
-    for (let x = 1; x < w - 1; x++) {
-      const i = y * w + x;
-      const gx =
-        -blur[i - w - 1] - 2 * blur[i - 1] - blur[i + w - 1] +
-        blur[i - w + 1] + 2 * blur[i + 1] + blur[i + w + 1];
-      const gy =
-        -blur[i - w - 1] - 2 * blur[i - w] - blur[i - w + 1] +
-        blur[i + w - 1] + 2 * blur[i + w] + blur[i + w + 1];
-      mag[i] = Math.sqrt(gx * gx + gy * gy);
-    }
-  }
-
-  canvases.forEach((canvas, n) => {
-    const layer = LAYERS[n];
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const out = ctx.createImageData(w, h);
-    for (let i = 0; i < w * h; i++) {
-      const m = mag[i];
-      if (m > layer.threshold) {
-        const a = Math.min(255, (m - layer.threshold) * layer.gain);
-        out.data[i * 4] = layer.color[0];
-        out.data[i * 4 + 1] = layer.color[1];
-        out.data[i * 4 + 2] = layer.color[2];
-        out.data[i * 4 + 3] = a;
-      }
-    }
-    ctx.putImageData(out, 0, 0);
-  });
+type Pt = [number, number];
+interface Strand {
+  pts: Pt[];
+  start: number;
+  dur: number;
+  width: number;
+  alpha: number;
+  phase: number;
 }
+
+function rng(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Evenly spaced points along a straight-segment polyline. */
+function lin(points: Pt[], step = 5): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x1, y1] = points[i];
+    const [x2, y2] = points[i + 1];
+    const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / step));
+    for (let k = 0; k < n; k++) {
+      out.push([x1 + ((x2 - x1) * k) / n, y1 + ((y2 - y1) * k) / n]);
+    }
+  }
+  out.push(points[points.length - 1]);
+  return out;
+}
+
+/** Smooth curve through points (Catmull-Rom). */
+function spline(points: Pt[], seg = 10): Pt[] {
+  if (points.length < 3) return lin(points);
+  const out: Pt[] = [];
+  const p = [points[0], ...points, points[points.length - 1]];
+  for (let i = 1; i < p.length - 2; i++) {
+    for (let k = 0; k < seg; k++) {
+      const t = k / seg;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) =>
+        0.5 *
+        (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([
+        f(p[i - 1][0], p[i][0], p[i + 1][0], p[i + 2][0]),
+        f(p[i - 1][1], p[i][1], p[i + 1][1], p[i + 2][1]),
+      ]);
+    }
+  }
+  out.push(points[points.length - 1]);
+  return out;
+}
+
+function buildStrands(): Strand[] {
+  const r = rng(7);
+  const strands: Strand[] = [];
+  const add = (
+    pts: Pt[],
+    start: number,
+    dur: number,
+    width = 1.4,
+    alpha = 0.9,
+  ) => strands.push({ pts, start, dur, width, alpha, phase: r() * 6.28 });
+
+  // Glass: four sides that squiggle in and meet at the corners
+  add(lin([[75, 195], [830, 195]]), 0.0, 1.0, 1.6);
+  add(lin([[830, 195], [830, 710]]), 0.1, 1.0, 1.6);
+  add(lin([[830, 710], [75, 710]]), 0.2, 1.0, 1.6);
+  add(lin([[75, 710], [75, 195]]), 0.3, 1.0, 1.6);
+  // Water line and substrate
+  add(lin([[85, 277], [815, 275]]), 0.7, 0.9, 1.1, 0.7);
+  add(spline([[88, 640], [250, 628], [450, 644], [650, 630], [815, 640]]), 0.8, 1.0, 1.2, 0.8);
+  add(lin([[90, 695], [815, 695]]), 0.9, 0.8, 1.1, 0.7);
+  // Light and stand
+  add(lin([[150, 5], [770, 5], [765, 95], [155, 100], [150, 5]]), 0.4, 1.2, 1.5);
+  add(lin([[100, 20], [100, 230]]), 0.6, 0.8, 1.3);
+  add(lin([[775, 20], [775, 200]]), 0.6, 0.8, 1.3);
+  // Cabinet base
+  add(lin([[65, 710], [840, 712], [840, 755], [65, 755], [65, 710]]), 0.5, 1.2, 1.5);
+  // Pipes
+  add(spline([[48, 160], [110, 150], [125, 200], [118, 330]]), 0.9, 0.9, 1.3, 0.8);
+  add(spline([[40, 170], [36, 330], [38, 500]]), 1.0, 0.9, 1.3, 0.8);
+  add(spline([[780, 172], [822, 168], [826, 330]]), 1.0, 0.9, 1.3, 0.8);
+
+  // Driftwood (each branch drawn as two edges)
+  const wood: Pt[][] = [
+    [[160, 405], [210, 450], [270, 520], [305, 590]],
+    [[155, 420], [205, 490], [250, 570], [300, 600]],
+    [[280, 495], [380, 470], [500, 440], [580, 415]],
+    [[275, 518], [380, 502], [520, 472], [585, 442]],
+    [[400, 560], [480, 548], [560, 520], [585, 525]],
+    [[405, 582], [490, 577], [570, 547]],
+    [[360, 420], [400, 370], [430, 325]],
+    [[376, 426], [416, 382], [442, 336]],
+    [[620, 560], [690, 570], [780, 585]],
+  ];
+  wood.forEach((w, i) => add(spline(w), 1.1 + i * 0.07, 1.0, 1.3, 0.8));
+
+  // Red stem plants on the left
+  for (let i = 0; i < 11; i++) {
+    const bx = 150 + i * 17;
+    const by = 515 - r() * 40;
+    const tx = bx + (r() - 0.3) * 100;
+    const ty = 285 + r() * 120;
+    const mid: Pt = [bx + (tx - bx) * 0.35 + (r() - 0.5) * 30, by - (by - ty) * 0.5];
+    const stem: Pt[] = [[bx, by], mid, [tx, ty]];
+    const leaf: Pt[] = [];
+    for (let k = 0; k < 6; k++) leaf.push([tx + (k % 2 ? 12 : -12) * r(), ty + k * 9]);
+    add(spline([...stem, ...leaf.slice(0, 3)]), 1.5 + i * 0.05, 0.9, 1.1, 0.75);
+  }
+  // Green plants in the middle
+  for (let i = 0; i < 8; i++) {
+    const bx = 290 + i * 20;
+    const tx = bx + (r() - 0.4) * 60;
+    const ty = 395 + r() * 60;
+    add(spline([[bx, 505], [bx + (tx - bx) * 0.4, (505 + ty) / 2], [tx, ty]]), 1.8 + i * 0.05, 0.8, 1.1, 0.75);
+  }
+  // Carpet: lots of small curls along the bottom
+  for (let i = 0; i < 34; i++) {
+    const cx = 95 + (i / 33) * 715 + (r() - 0.5) * 14;
+    const cy = 622 - r() * 22;
+    const rad = 6 + r() * 7;
+    const pts: Pt[] = [];
+    const a0 = r() * 6.28;
+    for (let k = 0; k < 7; k++) {
+      const a = a0 + (k / 6) * 5.2;
+      pts.push([cx + Math.cos(a) * rad * (1 - k * 0.05), cy + Math.sin(a) * rad * 0.7]);
+    }
+    add(spline(pts, 5), 2.0 + (i / 33) * 0.6, 0.6, 1.0, 0.7);
+  }
+  return strands;
+}
+
+const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+// Colour grows outwards from these spots to fill in between the lines.
+const SEEDS = [
+  { x: 230, y: 420, R: 330, t0: 2.3, dur: 1.2 },
+  { x: 150, y: 620, R: 280, t0: 2.5, dur: 1.1 },
+  { x: 330, y: 620, R: 280, t0: 2.6, dur: 1.1 },
+  { x: 510, y: 620, R: 280, t0: 2.7, dur: 1.1 },
+  { x: 690, y: 620, R: 280, t0: 2.8, dur: 1.1 },
+  { x: 420, y: 500, R: 300, t0: 2.4, dur: 1.2 },
+  { x: 450, y: 450, R: 540, t0: 2.5, dur: 1.3 },
+  { x: 460, y: 60, R: 420, t0: 2.8, dur: 1.0 },
+  { x: 450, y: 380, R: 820, t0: 3.0, dur: 1.0 },
+];
 
 export default function IntroLoader() {
   const [active, setActive] = useState(false);
-  const [stage, setStage] = useState(0);
-  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([null, null, null]);
+  const [size, setSize] = useState({ w: 360, h: 305 });
+  const [showPhoto, setShowPhoto] = useState(false);
+  const [showText, setShowText] = useState(false);
+  const [fadeOut, setFadeOut] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const lineRef = useRef<HTMLCanvasElement>(null);
+  const colourRef = useRef<HTMLCanvasElement>(null);
 
+  // 1. Decide whether to play, and load the photo.
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
-
     let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
     const img = new Image();
-
     img.onload = () => {
       if (cancelled) return;
+      imgRef.current = img;
+      const w = Math.min(360, Math.round(window.innerWidth * 0.8));
+      setSize({ w, h: Math.round((w * SRC_H) / SRC_W) });
       setActive(true);
-      // Wait one frame so the canvases exist before we draw into them.
-      requestAnimationFrame(() => {
-        if (cancelled) return;
-        const canvases = canvasRefs.current.filter(
-          (c): c is HTMLCanvasElement => !!c,
-        );
-        if (canvases.length === LAYERS.length) {
-          try {
-            drawLineLayers(img, canvases);
-          } catch {
-            // If edge detection fails the photo simply fades in instead.
-          }
-        }
-        timers.push(setTimeout(() => setStage(1), 80)); // bold outline
-        timers.push(setTimeout(() => setStage(2), 500)); // more detail
-        timers.push(setTimeout(() => setStage(3), 900)); // fine detail
-        timers.push(setTimeout(() => setStage(4), 1300)); // colour + real photo
-        timers.push(setTimeout(() => setStage(5), 2000)); // fade away
-        timers.push(setTimeout(() => setActive(false), 2600));
-      });
     };
-    // If the photo can't load, skip the intro quietly.
     img.onerror = () => {};
     img.src = PHOTO;
-
     return () => {
       cancelled = true;
-      timers.forEach(clearTimeout);
     };
   }, []);
 
+  // 2. Run the animation once the canvases exist.
+  useEffect(() => {
+    if (!active) return;
+    const lineCanvas = lineRef.current;
+    const colourCanvas = colourRef.current;
+    const photo = imgRef.current;
+    if (!lineCanvas || !colourCanvas || !photo) return;
+
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const { w: W, h: H } = size;
+    for (const c of [lineCanvas, colourCanvas]) {
+      c.width = Math.round(W * dpr);
+      c.height = Math.round(H * dpr);
+    }
+    const lctx = lineCanvas.getContext("2d");
+    const cctx = colourCanvas.getContext("2d");
+    const mask = document.createElement("canvas");
+    mask.width = Math.round(W * dpr);
+    mask.height = Math.round(H * dpr);
+    const mctx = mask.getContext("2d");
+    if (!lctx || !cctx || !mctx) return;
+
+    const sx = W / SRC_W;
+    const sy = H / SRC_H;
+    const strands = buildStrands();
+    const amp = 24 * (W / 360);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let raf = 0;
+    let finished = false;
+    const t0 = performance.now();
+
+    timers.push(setTimeout(() => setShowText(true), (3.1 / SPEED) * 1000));
+    timers.push(setTimeout(() => setShowPhoto(true), (3.4 / SPEED) * 1000));
+    timers.push(setTimeout(() => setFadeOut(true), (4.6 / SPEED) * 1000));
+    timers.push(setTimeout(() => setActive(false), (5.3 / SPEED) * 1000));
+
+    const frame = (now: number) => {
+      if (finished) return;
+      const t = ((now - t0) / 1000) * SPEED;
+
+      // Colour filling in between the lines
+      if (t > 2.3 && t < 4.0) {
+        mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        mctx.clearRect(0, 0, W, H);
+        for (const s of SEEDS) {
+          const p = clamp01((t - s.t0) / s.dur);
+          if (p <= 0) continue;
+          const rad = Math.max(1, s.R * sx * easeInOut(p));
+          const g = mctx.createRadialGradient(s.x * sx, s.y * sy, 0, s.x * sx, s.y * sy, rad);
+          g.addColorStop(0, "rgba(0,0,0,1)");
+          g.addColorStop(0.6, "rgba(0,0,0,1)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          mctx.fillStyle = g;
+          mctx.fillRect(0, 0, W, H);
+        }
+        cctx.setTransform(1, 0, 0, 1, 0, 0);
+        cctx.globalCompositeOperation = "source-over";
+        cctx.clearRect(0, 0, colourCanvas.width, colourCanvas.height);
+        cctx.drawImage(photo, 0, 0, colourCanvas.width, colourCanvas.height);
+        cctx.globalCompositeOperation = "destination-in";
+        cctx.drawImage(mask, 0, 0);
+        cctx.globalCompositeOperation = "source-over";
+      }
+
+      // White squiggling lines
+      lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lctx.clearRect(0, 0, W, H);
+      lctx.lineCap = "round";
+      lctx.lineJoin = "round";
+      const fade = 1 - clamp01((t - 3.7) / 0.6);
+      if (fade > 0) {
+        for (const s of strands) {
+          const p = clamp01((t - s.start) / s.dur);
+          if (p <= 0) continue;
+          const e = easeInOut(p);
+          const n = Math.max(2, Math.floor(e * s.pts.length));
+          const a = amp * Math.pow(1 - e, 1.5);
+          lctx.beginPath();
+          for (let k = 0; k < n; k++) {
+            const [px, py] = s.pts[k];
+            const ox =
+              (Math.sin(k * 0.23 + s.phase + t * 9) + 0.6 * Math.sin(k * 0.09 - s.phase * 1.3 + t * 6.3)) * a;
+            const oy =
+              (Math.cos(k * 0.19 + s.phase * 0.7 + t * 8.1) + 0.6 * Math.cos(k * 0.07 + s.phase - t * 5.2)) * a;
+            if (k === 0) lctx.moveTo(px * sx + ox, py * sy + oy);
+            else lctx.lineTo(px * sx + ox, py * sy + oy);
+          }
+          lctx.strokeStyle = `rgba(255,255,255,${s.alpha * fade})`;
+          lctx.lineWidth = s.width * (W / 360);
+          lctx.stroke();
+        }
+      }
+
+      if (t < 5.4) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      finished = true;
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+    };
+  }, [active, size]);
+
   if (!active) return null;
 
-  const reveal = { clipPath: "inset(0 0% 0 0)" };
-  const hidden = { clipPath: "inset(0 100% 0 0)" };
+  const feather = { maskImage: FEATHER, WebkitMaskImage: FEATHER } as const;
 
   return (
     <motion.div
       aria-hidden="true"
-      className="ae-intro fixed inset-0 z-[200] bg-[#0a0c0b] overflow-hidden"
+      className="ae-intro fixed inset-0 z-[200] bg-[#0a0c0b] flex flex-col items-center justify-center"
       initial={{ opacity: 1 }}
-      animate={{ opacity: stage >= 5 ? 0 : 1 }}
-      transition={{ duration: 0.55, ease: "easeInOut" }}
-      style={{ pointerEvents: stage >= 5 ? "none" : "auto" }}
+      animate={{ opacity: fadeOut ? 0 : 1 }}
+      transition={{ duration: 0.6, ease: "easeInOut" }}
+      style={{ pointerEvents: fadeOut ? "none" : "auto" }}
     >
-      {/* Line drawing layers, each "drawn" left to right. */}
-      {LAYERS.map((_, n) => (
-        <motion.div
-          key={n}
-          className="absolute inset-0"
-          initial={hidden}
-          animate={stage >= n + 1 ? reveal : hidden}
-          transition={{ duration: 0.6, ease: "easeInOut" }}
-          style={{ opacity: stage >= 4 ? 0.35 : 1 }}
-        >
-          <canvas
-            ref={(el) => {
-              canvasRefs.current[n] = el;
-            }}
-            className="w-full h-full object-cover"
-          />
-        </motion.div>
-      ))}
-
-      {/* The real photo arrives last, colour first, then sharp. */}
-      <motion.img
-        src={PHOTO}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover"
-        initial={{ opacity: 0, filter: "blur(10px) saturate(0.4)" }}
-        animate={
-          stage >= 4
-            ? { opacity: 1, filter: "blur(0px) saturate(1)" }
-            : { opacity: 0, filter: "blur(10px) saturate(0.4)" }
-        }
-        transition={{ duration: 0.8, ease: "easeOut" }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+      <div className="relative" style={{ width: size.w, height: size.h }}>
+        <canvas
+          ref={colourRef}
+          className="absolute inset-0 w-full h-full"
+          style={feather}
+        />
+        <img
+          src={PHOTO}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{
+            ...feather,
+            opacity: showPhoto ? 1 : 0,
+            transition: "opacity 0.7s ease",
+          }}
+        />
+        <canvas ref={lineRef} className="absolute inset-0 w-full h-full" />
+      </div>
 
       <motion.div
-        className="absolute inset-x-0 bottom-[12%] text-center px-4"
-        initial={{ opacity: 0, y: 12 }}
-        animate={stage >= 3 ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+        className="mt-8 text-center px-4"
+        initial={{ opacity: 0, y: 8 }}
+        animate={showText ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
         transition={{ duration: 0.8 }}
       >
-        <p className="font-serif text-white text-3xl sm:text-4xl font-light">
+        <p className="font-serif text-white text-3xl font-light">
           Aquatic <span className="text-primary font-semibold">Emerald</span>
         </p>
         <p className="ae-eyebrow mt-3">Scaping a slice of nature</p>

@@ -133,3 +133,26 @@ export function maxQtyForLevel(
   const normalized = normalizeStockLevel(level);
   return Math.max(0, limits[normalized]);
 }
+
+// Order from least to most stock.
+export const STOCK_LEVEL_ORDER: StockLevel[] = [
+  "none",
+  "single",
+  "very_low",
+  "low",
+  "medium",
+  "high",
+  "very_high",
+];
+
+// Text colours for the stock label on product cards (readable on dark):
+// out of stock red, low orange, medium yellow, plenty emerald green.
+export const STOCK_LEVEL_CARD_CLASSES: Record<StockLevel, string> = {
+  none: "text-red-400",
+  single: "text-red-400",
+  very_low: "text-orange-400",
+  low: "text-amber-400",
+  medium: "text-yellow-400",
+  high: "text-lime-400",
+  very_high: "text-primary",
+};

@@ -271,8 +271,10 @@ body::before {
 }
 .ae-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px -10px rgba(214, 66, 63, 0.5),
-    0 0 0 1px rgba(52, 211, 153, 0.35);
+  /* Red underglow: strongest along the bottom edge, spreading a little to the sides, no full ring. */
+  box-shadow: 0 14px 20px -12px rgba(214, 66, 63, 0.85),
+    0 24px 38px -16px rgba(214, 66, 63, 0.55),
+    inset 0 -12px 16px -12px rgba(214, 66, 63, 0.4);
 }
 .ae-btn:active {
   transform: translateY(0);
@@ -307,6 +309,20 @@ body::before {
   }
 }
 
+/* Standard "act here" button: a soft emerald ring that pulses outwards. */
+.ae-cta {
+  position: relative;
+}
+.ae-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid var(--primary);
+  pointer-events: none;
+  animation: ae-pulse-ring 2.2s ease-out infinite;
+}
+
 @keyframes ae-pulse-ring {
   0% {
     transform: scale(1);
@@ -322,7 +338,8 @@ body::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ae-pulse-ring {
+  .ae-pulse-ring,
+  .ae-cta::before {
     animation: none;
   }
   .ae-btn:hover {

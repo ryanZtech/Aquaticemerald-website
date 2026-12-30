@@ -76,7 +76,7 @@ export default function HomeClient({ products, settings, installs }: HomeClientP
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/services"
-              className="ae-btn inline-block px-8 py-4 bg-primary text-primary-foreground rounded-full text-sm font-semibold tracking-wide"
+              className="ae-btn ae-cta inline-block px-8 py-4 bg-primary text-primary-foreground rounded-full text-sm font-semibold tracking-wide"
             >
               Custom Aquascapes
             </Link>
@@ -167,8 +167,7 @@ export default function HomeClient({ products, settings, installs }: HomeClientP
                     No Image
                   </div>
                 )}
-                <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/50 backdrop-blur-sm text-white text-[10px] font-semibold tracking-widest uppercase px-2.5 py-1 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-ember" />
+                <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm text-white text-[10px] font-semibold tracking-widest uppercase px-2.5 py-1 rounded-full">
                   {p.category}
                 </div>
               </div>
@@ -179,7 +178,7 @@ export default function HomeClient({ products, settings, installs }: HomeClientP
                 <p className="text-xs text-muted-foreground line-clamp-2 mb-3 leading-relaxed flex-grow">
                   {p.description}
                 </p>
-                <p className="text-ember font-semibold text-sm mt-auto">
+                <p className="text-primary font-semibold text-sm mt-auto">
                   from ${Math.min(...p.variants.map((v) => v.price))}
                 </p>
               </div>

@@ -4,15 +4,13 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
-import { useTheme } from "@/context/ThemeContext";
-import { ShoppingCart, ChevronDown, Sun, Moon, X, Menu } from "lucide-react";
+import { ShoppingCart, ChevronDown, X, Menu } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Category } from "@/lib/staticData";
 import { getLucideIconByName } from "@/lib/lucideIcon";
 
 export default function Navbar() {
   const { cartCount } = useCart();
-  const { dark, toggleDark } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -232,17 +230,6 @@ export default function Navbar() {
         {}
         <div className="flex items-center gap-2">
           {}
-          <button
-            onClick={toggleDark}
-            className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center hover:bg-accent transition-colors cursor-pointer"
-            aria-label="Toggle theme"
-          >
-            {dark ? (
-              <Sun className="w-4 h-4 text-primary" />
-            ) : (
-              <Moon className="w-4 h-4 text-primary" />
-            )}
-          </button>
 
           {}
           <Link
