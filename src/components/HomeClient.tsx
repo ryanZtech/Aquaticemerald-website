@@ -10,13 +10,23 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import PromoPopup from "./PromoPopup";
+import LightSwitch from "./LightSwitch";
+import LatestInstalls from "./LatestInstalls";
+import ShoppableTank from "./ShoppableTank";
+import Bubbles from "./fx/Bubbles";
+import LogoAssemble from "./fx/LogoAssemble";
+import WaveDivider from "./fx/WaveDivider";
+import { Reveal, WordReveal } from "./fx/Reveal";
+import { SERVICES } from "@/lib/services";
+import type { GalleryItem } from "@/lib/dataService";
 
 interface HomeClientProps {
   products: Product[];
   settings: Record<string, string>;
+  installs: GalleryItem[];
 }
 
-export default function HomeClient({ products, settings }: HomeClientProps) {
+export default function HomeClient({ products, settings, installs }: HomeClientProps) {
   
   const featured = products.filter((p) => p.variants.length > 0).slice(0, 4);
 
@@ -49,13 +59,15 @@ export default function HomeClient({ products, settings }: HomeClientProps) {
           <div className="absolute inset-0 bg-secondary" />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
+        <Bubbles />
         <motion.div
           initial={{ opacity: 0, y: 32 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, ease: "easeOut" }}
           className="relative z-10 text-center px-4 max-w-3xl mx-auto"
         >
-          <h1 className="font-serif text-[clamp(3rem,10vw,6rem)] font-light text-white leading-[1.05] mb-6">
+          <p className="ae-eyebrow mb-6">Scaping a slice of nature</p>
+          <h1 className="font-serif text-[clamp(3.2rem,10vw,7rem)] font-light text-white leading-[1.02] mb-6">
             Aquatic
             <br />
             <em className="not-italic text-primary font-semibold">
@@ -63,16 +75,84 @@ export default function HomeClient({ products, settings }: HomeClientProps) {
             </em>
           </h1>
           <p className="text-base sm:text-lg text-white/75 font-light max-w-xl mx-auto mb-10 leading-relaxed">
-            Curated plants, shrimp &amp; snails for the discerning freshwater
-            aquarist. Grown with care, organised pickups.
+            Custom planted aquascapes, designed, built and cared for. Plus
+            home-grown plants, shrimp &amp; snails for the discerning freshwater
+            aquarist.
           </p>
-          <Link
-            href="/products"
-            className="inline-block px-8 py-4 bg-primary hover:opacity-90 text-primary-foreground rounded-full text-sm font-semibold tracking-wide transition-opacity duration-200"
-          >
-            Shop the Collection
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link
+              href="/services"
+              className="ae-btn ae-cta inline-block px-8 py-4 bg-primary text-primary-foreground rounded-full text-sm font-semibold tracking-wide"
+            >
+              Custom Aquascapes
+            </Link>
+            <Link
+              href="/products"
+              className="ae-btn inline-block px-8 py-4 border border-white/40 text-white rounded-full text-sm font-medium tracking-wide backdrop-blur-sm hover:bg-white/10"
+            >
+              Plants &amp; Livestock
+            </Link>
+          </div>
         </motion.div>
+      </section>
+
+      <LightSwitch photo={heroImg} />
+
+      <ShoppableTank />
+
+      <section className="py-24 px-4 max-w-7xl mx-auto ae-glow">
+        <div className="text-center mb-14">
+          <p className="ae-eyebrow mb-4">What we do</p>
+          <h2 className="font-serif text-4xl sm:text-6xl font-light">
+            <WordReveal text="Our services" emphasis="services" />
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {SERVICES.slice(0, 4).map((svc, i) => (
+            <motion.div
+              key={svc.id}
+              initial={{ opacity: 0, y: 28 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.7, delay: i * 0.08, ease: "easeOut" }}
+            >
+              <Link
+                href={`/services#${svc.id}`}
+                className="group flex h-full flex-col rounded-3xl border border-border bg-card/70 p-7 transition-all duration-300 hover:-translate-y-1 hover:border-primary/50"
+              >
+                <span className="font-serif text-5xl font-light text-primary/70 mb-6">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="font-serif text-2xl font-medium mb-2">
+                  {svc.title}
+                </h3>
+                <p className="text-sm text-muted-foreground font-light leading-relaxed flex-grow">
+                  {svc.tagline}
+                </p>
+                <span className="mt-6 inline-flex items-center gap-1 text-sm text-primary">
+                  Learn more
+                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </span>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+        <div className="text-center mt-12">
+          <Link
+            href="/services"
+            className="ae-btn inline-flex items-center gap-2 px-8 py-4 border border-primary/60 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground"
+          >
+            All services <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </section>
+
+      <LatestInstalls items={installs} />
+
+      {/* Brand moment: the logo assembles itself */}
+      <section className="relative overflow-hidden bg-[#0a0c0b] py-24 sm:py-32 px-4">
+        <WaveDivider className="absolute top-0 left-0" flip />
+        <LogoAssemble />
       </section>
 
       {}
@@ -122,7 +202,7 @@ export default function HomeClient({ products, settings }: HomeClientProps) {
         <div className="text-center mt-12">
           <Link
             href="/products"
-            className="inline-flex items-center gap-2 px-7 py-3.5 border border-primary text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground transition-all duration-200"
+            className="ae-btn inline-flex items-center gap-2 px-7 py-3.5 border border-primary text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground"
           >
             View All Products <ChevronRight className="w-4 h-4" />
           </Link>

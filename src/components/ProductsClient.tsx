@@ -1,13 +1,19 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import CareChips from "./CareChips";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Product } from "@/lib/staticData";
 import { motion, AnimatePresence } from "motion/react";
 import { Search, Layers, HelpCircle } from "lucide-react";
 import { getLucideIconByName } from "@/lib/lucideIcon";
-import { STOCK_LEVEL_LABELS, normalizeStockLevel } from "@/lib/stockLimits";
+import {
+  STOCK_LEVEL_LABELS,
+  STOCK_LEVEL_CARD_CLASSES,
+  STOCK_LEVEL_ORDER,
+  normalizeStockLevel,
+} from "@/lib/stockLimits";
 
 interface ProductsClientProps {
   products: Product[];
@@ -198,9 +204,10 @@ export default function ProductsClient({ products }: ProductsClientProps) {
                   <h3 className="font-serif font-medium text-base mb-2">
                     {p.name}
                   </h3>
-                  <p className="text-xs text-muted-foreground line-clamp-3 mb-4 leading-relaxed flex-grow font-light">
+                  <p className="text-xs text-muted-foreground line-clamp-3 mb-3 leading-relaxed flex-grow font-light">
                     {p.description}
                   </p>
+                  <CareChips careLevel={p.careLevel} light={p.light} co2={p.co2} className="mb-4" />
                   <div className="mt-auto">
                     {p.variants.length > 0 ? (
                       <div className="flex items-center justify-between gap-2">
@@ -209,17 +216,26 @@ export default function ProductsClient({ products }: ProductsClientProps) {
                             ? `$${Math.min(...p.variants.map((v) => v.price)).toFixed(2)} – $${Math.max(...p.variants.map((v) => v.price)).toFixed(2)}`
                             : `$${p.variants[0].price.toFixed(2)}`}
                         </p>
-                        <span className="text-xs text-muted-foreground font-normal">
-                          {(() => {
-                            const levels = p.variants.map((v) =>
-                              normalizeStockLevel(v.stock_level),
-                            );
-                            if (levels.every((l) => l === "none")) return "Out of stock";
-                            if (levels.every((l) => l === levels[0]))
-                              return STOCK_LEVEL_LABELS[levels[0]];
-                            return "In stock";
-                          })()}
-                        </span>
+                        {(() => {
+                          const levels = p.variants.map((v) =>
+                            normalizeStockLevel(v.stock_level),
+                          );
+                          // Colour follows the best-stocked variant, label follows the same rules as before.
+                          const best = levels.reduce((a, b) =>
+                            STOCK_LEVEL_ORDER.indexOf(b) > STOCK_LEVEL_ORDER.indexOf(a) ? b : a,
+                          );
+                          let label = "In stock";
+                          if (levels.every((l) => l === "none")) label = "Out of stock";
+                          else if (levels.every((l) => l === levels[0]))
+                            label = STOCK_LEVEL_LABELS[levels[0]];
+                          return (
+                            <span
+                              className={`text-xs font-medium ${STOCK_LEVEL_CARD_CLASSES[best]}`}
+                            >
+                              {label}
+                            </span>
+                          );
+                        })()}
                       </div>
                     ) : (
                       <p className="text-muted-foreground text-sm font-light">

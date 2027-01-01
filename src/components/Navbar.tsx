@@ -4,15 +4,13 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
-import { useTheme } from "@/context/ThemeContext";
-import { ShoppingCart, ChevronDown, Sun, Moon, X, Menu } from "lucide-react";
+import { ShoppingCart, ChevronDown, X, Menu } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Category } from "@/lib/staticData";
 import { getLucideIconByName } from "@/lib/lucideIcon";
 
 export default function Navbar() {
   const { cartCount } = useCart();
-  const { dark, toggleDark } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -102,7 +100,7 @@ export default function Navbar() {
           <Link
             href="/"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/" ? "text-primary" : "text-muted-foreground"
+              pathname === "/" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Home
@@ -119,7 +117,7 @@ export default function Navbar() {
               href="/products"
               className={`flex items-center gap-1 text-sm font-medium transition-colors hover:text-primary ${
                 pathname.startsWith("/products")
-                  ? "text-primary"
+                  ? "text-primary border-b border-ember pb-0.5"
                   : "text-muted-foreground"
               }`}
             >
@@ -177,7 +175,7 @@ export default function Navbar() {
           <Link
             href="/info"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/info" ? "text-primary" : "text-muted-foreground"
+              pathname === "/info" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Info
@@ -186,16 +184,25 @@ export default function Navbar() {
           <Link
             href="/guides"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/guides" ? "text-primary" : "text-muted-foreground"
+              pathname === "/guides" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Guides
           </Link>
 
           <Link
+            href="/services"
+            className={`text-sm font-medium transition-colors hover:text-primary ${
+              pathname === "/services" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
+            }`}
+          >
+            Services
+          </Link>
+
+          <Link
             href="/gallery"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/gallery" ? "text-primary" : "text-muted-foreground"
+              pathname === "/gallery" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Gallery
@@ -204,7 +211,7 @@ export default function Navbar() {
           <Link
             href="/faq"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/faq" ? "text-primary" : "text-muted-foreground"
+              pathname === "/faq" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             FAQ
@@ -213,7 +220,7 @@ export default function Navbar() {
           <Link
             href="/contact"
             className={`text-sm font-medium transition-colors hover:text-primary ${
-              pathname === "/contact" ? "text-primary" : "text-muted-foreground"
+              pathname === "/contact" ? "text-primary border-b border-ember pb-0.5" : "text-muted-foreground"
             }`}
           >
             Contact
@@ -223,17 +230,6 @@ export default function Navbar() {
         {}
         <div className="flex items-center gap-2">
           {}
-          <button
-            onClick={toggleDark}
-            className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center hover:bg-accent transition-colors cursor-pointer"
-            aria-label="Toggle theme"
-          >
-            {dark ? (
-              <Sun className="w-4 h-4 text-primary" />
-            ) : (
-              <Moon className="w-4 h-4 text-primary" />
-            )}
-          </button>
 
           {}
           <Link
@@ -343,6 +339,17 @@ export default function Navbar() {
               }`}
             >
               Guides
+            </Link>
+
+            <Link
+              href="/services"
+              className={`block text-sm font-medium py-2 px-3 rounded-lg hover:bg-accent ${
+                pathname === "/services"
+                  ? "text-primary bg-primary/5"
+                  : "text-foreground"
+              }`}
+            >
+              Services
             </Link>
 
             <Link

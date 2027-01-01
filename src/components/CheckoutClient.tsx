@@ -170,6 +170,7 @@ export default function CheckoutClient({
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
+  const [plantService, setPlantService] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -622,7 +623,10 @@ export default function CheckoutClient({
         promo_code: appliedPromo?.code || null,
         expected_auto_free_variant: autoDiscount?.free_item?.variantId || null,
         discount_amount: discountAmount,
-        notes: isCustomLocation ? `Custom location - to be negotiated via WhatsApp` : "",
+        notes: [
+          isCustomLocation ? `Custom location - to be negotiated via WhatsApp` : "",
+          plantService ? "PLANT-IT-FOR-ME REQUESTED: customer wants the items planted/set up in their tank (quote the visit on WhatsApp)" : "",
+        ].filter(Boolean).join(" | "),
         turnstile_token: turnstileToken,
       };
 
@@ -667,9 +671,12 @@ export default function CheckoutClient({
       const ref = String(payload.orderRef);
       const meetupNote =
         " (Please do not proceed to meetup if your order has not been confirmed by text)";
+      const plantNote = payload.notes && String(payload.notes).includes("PLANT-IT-FOR-ME")
+        ? " I would also like you to plant these into my tank, can you quote me for a visit?"
+        : "";
       const msg = !payload.pickup_location_id
-        ? `my order number is ${ref}, please confirm my order. I would like to arrange a custom pickup location and time with you.${meetupNote}`
-        : `my order number is ${ref}, please confirm my order${meetupNote}`;
+        ? `my order number is ${ref}, please confirm my order. I would like to arrange a custom pickup location and time with you.${plantNote}${meetupNote}`
+        : `my order number is ${ref}, please confirm my order.${plantNote}${meetupNote}`;
       const phoneNumber = whatsapp.replace(/\D/g, "");
       const confirmed = {
         orderRef: ref,
@@ -713,6 +720,10 @@ export default function CheckoutClient({
             <strong className="text-foreground font-medium">{confirmation.email}</strong>.
           </p>
         )}
+        <div className="max-w-sm rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-sm leading-relaxed">
+          <strong className="text-primary">Important:</strong> your order is not confirmed until we reply to you on WhatsApp.
+          Please do not arrange or travel to a meetup before you have that confirmation.
+        </div>
         <p className="text-xs text-muted-foreground max-w-sm leading-relaxed font-light">
           Your order is not complete until we confirm it on WhatsApp. Please send
           us the message with your order number so we can confirm your pickup.
@@ -1153,6 +1164,13 @@ export default function CheckoutClient({
               onError={() => setTurnstileToken(null)}
             />
           </div>
+          <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-card/60 p-4 text-sm">
+            <input type="checkbox" checked={plantService} onChange={(e) => setPlantService(e.target.checked)} className="mt-1" />
+            <span>
+              <span className="font-medium">Plant these in my tank for me</span>
+              <span className="block text-xs text-muted-foreground font-light mt-0.5">Optional. We will message you a quote for a planting visit. No charge for asking.</span>
+            </span>
+          </label>
           <button
             onClick={handleConfirm}
             disabled={!canConfirm || saving}

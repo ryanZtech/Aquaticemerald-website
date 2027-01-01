@@ -86,6 +86,7 @@ function mapDbProduct(row: any): Product {
     light: row.light || "",
     avgSize: row.avg_size || "",
     origin: row.origin || "",
+    co2: row.co2 || "",
     img: row.img || "",
     images: dbImages,
     variantOptions: dbVariantOptions,
@@ -121,6 +122,7 @@ export async function getProducts(category?: string): Promise<Product[]> {
         (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'Light' LIMIT 1) as light,
         (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'Average Size' LIMIT 1) as avg_size,
         (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'Origin' LIMIT 1) as origin,
+        (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'CO2' LIMIT 1) as co2,
         (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'Variant Options' LIMIT 1) as variant_options,
         coalesce((
           SELECT json_agg(
@@ -203,6 +205,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
         (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'Light' LIMIT 1) as light,
         (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'Average Size' LIMIT 1) as avg_size,
         (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'Origin' LIMIT 1) as origin,
+        (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'CO2' LIMIT 1) as co2,
         (SELECT value FROM product_attribute_values pav JOIN product_attributes pa ON pav.attribute_id = pa.id WHERE pav.product_id = p.id AND pa.name = 'Variant Options' LIMIT 1) as variant_options,
         coalesce((
           SELECT json_agg(

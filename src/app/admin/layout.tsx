@@ -6,7 +6,7 @@ import {
 } from "@/lib/adminAuth";
 import AdminSessionGuard from "./AdminSessionGuard";
 import { Button } from "@/app/components/ui/button";
-import { LogOut, Package, MapPin, Settings, FolderTree, ShoppingCart, BookOpen, Clock, CircleHelp, Percent, MessageSquare, Images } from "lucide-react";
+import { CalendarDays, Inbox, Bell, MousePointerClick, LogOut, Package, MapPin, Settings, FolderTree, ShoppingCart, BookOpen, Clock, CircleHelp, Percent, MessageSquare, Images } from "lucide-react";
 import Link from "next/link";
 import { logoutAdmin } from "@/app/actions/auth";
 import { Toaster } from "sonner";
@@ -95,6 +95,30 @@ export default async function AdminLayout({
             className="group flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-accent text-sm font-medium transition-colors"
           >
             <Images className="w-4 h-4 text-foreground transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-125 group-hover:-rotate-6" /> Gallery
+          </Link>
+          <Link
+            href="/admin/shoppable"
+            className="group flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-accent text-sm font-medium transition-colors"
+          >
+            <MousePointerClick className="w-4 h-4 text-foreground transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-125 group-hover:-rotate-6" /> Shoppable photos
+          </Link>
+          <Link
+            href="/admin/alerts"
+            className="group flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-accent text-sm font-medium transition-colors"
+          >
+            <Bell className="w-4 h-4 text-foreground transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-125 group-hover:-rotate-6" /> Restock alerts
+          </Link>
+          <Link
+            href="/admin/bookings"
+            className="group flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-accent text-sm font-medium transition-colors"
+          >
+            <CalendarDays className="w-4 h-4 text-foreground transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-125 group-hover:-rotate-6" /> Bookings
+          </Link>
+          <Link
+            href="/admin/consultations"
+            className="group flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-accent text-sm font-medium transition-colors"
+          >
+            <Inbox className="w-4 h-4 text-foreground transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-125 group-hover:-rotate-6" /> Consultations
           </Link>
           <Link
             href="/admin/faq"
