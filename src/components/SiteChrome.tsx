@@ -4,6 +4,9 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Footer from "@/components/Footer";
 import IntroLoader from "@/components/IntroLoader";
+import GoogleReviewsButton from "@/components/GoogleReviewsButton";
+import CursorGlow from "@/components/fx/CursorGlow";
+import ScrollProgress from "@/components/fx/ScrollProgress";
 
 export default function SiteChrome({
   whatsapp,
@@ -33,6 +36,9 @@ export default function SiteChrome({
   return (
     <div className="h-dvh pt-16">
       <IntroLoader />
+      <ScrollProgress target={scrollRef} />
+      <CursorGlow />
+      <GoogleReviewsButton />
       {/* Starts below the navbar, so the scrollbar begins there too. */}
       <div ref={scrollRef} className="h-full overflow-y-auto">
         <div className="flex flex-col min-h-full">

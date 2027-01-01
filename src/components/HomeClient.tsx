@@ -12,6 +12,10 @@ import { motion } from "motion/react";
 import PromoPopup from "./PromoPopup";
 import LightSwitch from "./LightSwitch";
 import LatestInstalls from "./LatestInstalls";
+import Bubbles from "./fx/Bubbles";
+import LogoAssemble from "./fx/LogoAssemble";
+import WaveDivider from "./fx/WaveDivider";
+import { Reveal, WordReveal } from "./fx/Reveal";
 import { SERVICES } from "@/lib/services";
 import type { GalleryItem } from "@/lib/dataService";
 
@@ -54,6 +58,7 @@ export default function HomeClient({ products, settings, installs }: HomeClientP
           <div className="absolute inset-0 bg-secondary" />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
+        <Bubbles />
         <motion.div
           initial={{ opacity: 0, y: 32 }}
           animate={{ opacity: 1, y: 0 }}
@@ -96,7 +101,7 @@ export default function HomeClient({ products, settings, installs }: HomeClientP
         <div className="text-center mb-14">
           <p className="ae-eyebrow mb-4">What we do</p>
           <h2 className="font-serif text-4xl sm:text-6xl font-light">
-            Our <em className="text-primary font-medium">services</em>
+            <WordReveal text="Our services" emphasis="services" />
           </h2>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -140,6 +145,12 @@ export default function HomeClient({ products, settings, installs }: HomeClientP
       </section>
 
       <LatestInstalls items={installs} />
+
+      {/* Brand moment: the logo assembles itself */}
+      <section className="relative overflow-hidden bg-[#0a0c0b] py-24 sm:py-32 px-4">
+        <WaveDivider className="absolute top-0 left-0" flip />
+        <LogoAssemble />
+      </section>
 
       {}
       <section className="py-24 px-4 max-w-7xl mx-auto">

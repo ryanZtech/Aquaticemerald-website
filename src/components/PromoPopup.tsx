@@ -86,6 +86,14 @@ export default function PromoPopup() {
     setShowPopup(true);
   };
 
+  // Lets other floating buttons (Google reviews) make room above this one.
+  useEffect(() => {
+    const on = showCornerButton && !showPopup;
+    if (on) document.documentElement.setAttribute("data-promo-corner", "1");
+    else document.documentElement.removeAttribute("data-promo-corner");
+    return () => document.documentElement.removeAttribute("data-promo-corner");
+  }, [showCornerButton, showPopup]);
+
   if (!popup) return null;
 
   // Defense-in-depth for a DB value that ends up in an href: allow only

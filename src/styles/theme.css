@@ -346,3 +346,23 @@ body::before {
     transform: none;
   }
 }
+
+/* Floating buttons (bottom right): the Google reviews button sits on the
+   corner when there is no discount button, and moves up above it when there is. */
+.ae-google { bottom: 1.5rem; }
+html[data-promo-corner] .ae-google { bottom: 6.25rem; }
+
+/* Rising light shafts behind the hero */
+@keyframes ae-ray {
+  0%, 100% { opacity: 0.05; transform: translateX(-2%) skewX(-14deg); }
+  50% { opacity: 0.16; transform: translateX(2%) skewX(-14deg); }
+}
+.ae-ray {
+  position: absolute; top: -10%; height: 120%; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(120,255,200,0.55), rgba(120,255,200,0));
+  filter: blur(18px); animation: ae-ray 9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .ae-ray { animation: none; opacity: .08; } }
+
+@keyframes ae-wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { [class*="ae-wave"] { animation: none !important; } }
