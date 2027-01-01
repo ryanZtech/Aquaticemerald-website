@@ -37,6 +37,8 @@ export interface Product {
   light: string;
   avgSize: string;
   origin: string;
+  /** Whether the plant needs CO2: "No", "Helpful" or "Yes" (empty = not set). */
+  co2?: string;
   variants: Variant[];
   img: string;
   images?: ProductImage[];

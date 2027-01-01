@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import CareChips from "./CareChips";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Product } from "@/lib/staticData";
@@ -203,9 +204,10 @@ export default function ProductsClient({ products }: ProductsClientProps) {
                   <h3 className="font-serif font-medium text-base mb-2">
                     {p.name}
                   </h3>
-                  <p className="text-xs text-muted-foreground line-clamp-3 mb-4 leading-relaxed flex-grow font-light">
+                  <p className="text-xs text-muted-foreground line-clamp-3 mb-3 leading-relaxed flex-grow font-light">
                     {p.description}
                   </p>
+                  <CareChips careLevel={p.careLevel} light={p.light} co2={p.co2} className="mb-4" />
                   <div className="mt-auto">
                     {p.variants.length > 0 ? (
                       <div className="flex items-center justify-between gap-2">

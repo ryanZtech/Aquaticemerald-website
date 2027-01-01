@@ -103,6 +103,7 @@ export default function ProductFormDialog({
   
   const [careLevel, setCareLevel] = useState("");
   const [light, setLight] = useState("");
+  const [co2, setCo2] = useState("");
   const [avgSize, setAvgSize] = useState("");
   const [origin, setOrigin] = useState("");
 
@@ -214,6 +215,7 @@ export default function ProductFormDialog({
 
       setCareLevel(data.attributes?.["Care Level"] || "");
       setLight(data.attributes?.["Light"] || "");
+      setCo2(data.attributes?.["CO2"] || "");
       setAvgSize(data.attributes?.["Average Size"] || "");
       setOrigin(data.attributes?.["Origin"] || "");
 
@@ -263,6 +265,7 @@ export default function ProductFormDialog({
     setVariants([]);
     setCareLevel("");
     setLight("");
+    setCo2("");
     setAvgSize("");
     setOrigin("");
     setIsValuePack(false);
@@ -613,6 +616,7 @@ export default function ProductFormDialog({
       const attributesPayload: Record<string, string> = {
         "Care Level": careLevel,
         Light: light,
+        CO2: co2,
         "Average Size": avgSize,
         Origin: origin,
         "Variant Options": "",
@@ -1180,6 +1184,21 @@ export default function ProductFormDialog({
                   onChange={(e) => setLight(e.target.value)}
                   placeholder="e.g., Low, Medium, High"
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="co2">Needs CO2?</Label>
+                <select
+                  id="co2"
+                  value={co2}
+                  onChange={(e) => setCo2(e.target.value)}
+                  className="w-full h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+                >
+                  <option value="">Not set</option>
+                  <option value="No">No, grows without CO2</option>
+                  <option value="Helpful">Helpful, grows better with CO2</option>
+                  <option value="Yes">Yes, needs CO2</option>
+                </select>
               </div>
 
               <div className="space-y-2">

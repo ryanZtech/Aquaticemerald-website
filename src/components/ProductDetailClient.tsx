@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import NotifyMe from "./NotifyMe";
+import CareChips from "./CareChips";
 import Link from "next/link";
 import { Product } from "@/lib/staticData";
 import { useCart } from "@/context/CartContext";
@@ -201,6 +203,7 @@ export default function ProductDetailClient({
     { label: "Origin", value: product.origin || "N/A" },
     { label: "Care Level", value: product.careLevel || "N/A" },
     { label: "Light", value: product.light || "N/A" },
+    ...(product.co2 ? [{ label: "CO₂", value: product.co2 }] : []),
   ];
 
   return (
@@ -316,6 +319,7 @@ export default function ProductDetailClient({
           <h1 className="font-serif text-3xl sm:text-4xl font-medium mb-4 leading-snug">
             {product.name}
           </h1>
+          <CareChips careLevel={product.careLevel} light={product.light} co2={product.co2} className="mb-4" />
           <p className="text-muted-foreground leading-relaxed mb-8 text-sm font-light">
             {product.description}
           </p>
@@ -502,6 +506,10 @@ export default function ProductDetailClient({
                   </p>
                 )}
               </div>
+
+              {matchedVariant && maxQty <= 0 && (
+                <NotifyMe productId={product.id} productName={product.name} variantLabel={matchedVariant.label} />
+              )}
 
               {}
               <button
