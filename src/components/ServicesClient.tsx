@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { Check, ChevronRight } from "lucide-react";
 import { SERVICES } from "@/lib/services";
 import { getWhatsAppUrl } from "@/lib/socialLinks";
+import ServicesNav from "./ServicesNav";
 
 export default function ServicesClient({ whatsapp }: { whatsapp?: string }) {
   const enquireHref = whatsapp ? getWhatsAppUrl(whatsapp) : "/contact";
@@ -13,6 +14,7 @@ export default function ServicesClient({ whatsapp }: { whatsapp?: string }) {
   return (
     <div className="ae-glow">
       <div className="pt-24 pb-24 px-4 max-w-6xl mx-auto">
+        <ServicesNav />
         <motion.div
           className="mb-16 max-w-3xl"
           initial={{ opacity: 0, y: 20 }}
