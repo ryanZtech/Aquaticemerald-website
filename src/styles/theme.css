@@ -366,3 +366,6 @@ html[data-promo-corner] .ae-google { bottom: 6.25rem; }
 
 @keyframes ae-wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { [class*="ae-wave"] { animation: none !important; } }
+
+@keyframes ae-dot { 0%,100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(255,255,255,.35);} 50% { transform: scale(1.25); box-shadow: 0 0 0 9px rgba(255,255,255,0);} }
+.ae-dot { animation: ae-dot 2.2s ease-in-out infinite; }

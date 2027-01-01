@@ -12,6 +12,7 @@ import { motion } from "motion/react";
 import PromoPopup from "./PromoPopup";
 import LightSwitch from "./LightSwitch";
 import LatestInstalls from "./LatestInstalls";
+import ShoppableTank from "./ShoppableTank";
 import Bubbles from "./fx/Bubbles";
 import LogoAssemble from "./fx/LogoAssemble";
 import WaveDivider from "./fx/WaveDivider";
@@ -96,6 +97,8 @@ export default function HomeClient({ products, settings, installs }: HomeClientP
       </section>
 
       <LightSwitch photo={heroImg} />
+
+      <ShoppableTank />
 
       <section className="py-24 px-4 max-w-7xl mx-auto ae-glow">
         <div className="text-center mb-14">
